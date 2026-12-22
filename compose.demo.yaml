@@ -1,0 +1,57 @@
+name: ecommerce-store-demo
+
+services:
+  postgres:
+    image: postgres:16.6
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_USER: ecommerce_app
+      POSTGRES_PASSWORD: demo_only
+    volumes:
+      - store_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ecommerce_app", "-d", "ecommerce"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD: demo_only
+    command:
+      - sh
+      - -ec
+      - |
+        . .venv/bin/activate
+        export JWT_SECRET_KEY="$$(python -c 'import secrets; print(secrets.token_hex(32))')"
+        alembic upgrade head
+        python -m scripts.seed_database
+        exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-3030}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  store_data:

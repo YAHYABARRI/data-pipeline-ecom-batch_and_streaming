@@ -2,6 +2,22 @@
 
 An educational local data engineering platform that preserves a Kaggle historical delivery pipeline and adds an application-driven CDC/streaming path.
 
+## Tester la boutique sur son PC
+
+1. Démarre Docker Desktop en mode conteneurs Linux.
+2. [Télécharge le ZIP du projet](https://github.com/YAHYABARRI/data-pipeline-ecom-batch_and_streaming/archive/refs/heads/main.zip), décompresse-le et ouvre un terminal dans le dossier contenant `compose.demo.yaml`.
+3. Lance cette commande. Le premier démarrage télécharge les images et construit l'application.
+
+```sh
+docker compose -f compose.demo.yaml up -d --build --wait
+```
+
+Une fois les trois services prêts, ouvre [Créer un compte](http://localhost:3030/register). Utilise un nom fictif, une adresse comme `testeur@example.com` et un mot de passe réservé à cette démo (8 caractères minimum). Ajoute un article au panier, sélectionne **Demo checkout**, puis **Create demo order**. Tu dois voir la fiche de ta commande. Aucun paiement réel n'est effectué.
+
+Cette démo lance React, FastAPI et PostgreSQL avec 50 produits de test. Elle ne nécessite ni fichier `.env`, ni CSV Kaggle, ni installation locale de Python ou Node. Chaque PC conserve ses propres commandes. Pour le streaming, Airflow et Grafana, suis la [procédure complète](#start-locally).
+
+Pour arrêter la démo en conservant les données, exécute `docker compose -f compose.demo.yaml down`. Relance la commande de démarrage pour reprendre et reconnecte-toi. Si le démarrage échoue, consulte `docker compose -f compose.demo.yaml logs --tail 50` et vérifie que le port 3030 est libre.
+
 ## Architecture
 
 ```mermaid
