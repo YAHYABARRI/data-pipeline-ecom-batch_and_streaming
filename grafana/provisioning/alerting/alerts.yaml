@@ -1,0 +1,119 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: ecommerce-delivery-alerts
+    folder: E-commerce Delivery
+    interval: 1m
+    rules:
+      - uid: high-late-delivery-rate
+        title: Late delivery rate above threshold
+        condition: C
+        for: 5m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: Confirmed late deliveries exceed the target over the past seven days.
+          __dashboardUid__: ecommerce-delivery-analytics
+          __panelId__: '105'
+        data:
+          - &query
+            refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: ecommerce-postgres
+            model: &postgres
+              datasource: {type: postgres, uid: ecommerce-postgres}
+              editorMode: code
+              rawQuery: true
+              format: time_series
+              refId: A
+              rawSql: |
+                SELECT now() AS time,
+                  CASE WHEN count(*) >= coalesce((SELECT (details->>'min_delivered')::int FROM analytics.pipeline_health WHERE component='alert_config'),20)
+                       THEN (count(*) FILTER (WHERE is_late)::float / nullif(count(*), 0) >
+                             coalesce((SELECT (details->>'late_rate')::float FROM analytics.pipeline_health WHERE component='alert_config'),0.15))::int
+                  END AS value
+                FROM analytics.dashboard_orders
+                WHERE delivery_status = 'DELIVERED' AND is_late IS NOT NULL
+                  AND delivered_at BETWEEN now() - interval '7 days' AND now()
+          - &threshold
+            refId: C
+            datasourceUid: '-100'
+            model:
+              refId: C
+              expression: A
+              type: classic_conditions
+              datasource: {type: __expr__, uid: '-100'}
+              conditions:
+                - evaluator: {params: [0], type: gt}
+                  operator: {type: and}
+                  query: {params: [A]}
+                  reducer: {params: [], type: last}
+                  type: query
+      - uid: overdue-active-deliveries
+        title: Active deliveries past deadline
+        condition: C
+        for: 5m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: Active operational deliveries have passed their promised deadline.
+          __dashboardUid__: ecommerce-delivery-analytics
+          __panelId__: '40'
+        data:
+          - <<: *query
+            model:
+              <<: *postgres
+              rawSql: |
+                SELECT now() AS time, (count(*) > coalesce((SELECT (details->>'overdue_count')::int
+                    FROM analytics.pipeline_health WHERE component='alert_config'),0))::int AS value
+                FROM analytics.dashboard_orders
+                WHERE source_system = 'operational'
+                  AND delivery_status IN ('PENDING','ASSIGNED','SHIPPED','OUT_FOR_DELIVERY','IN_TRANSIT','DELAYED')
+                  AND due_at < now()
+          - *threshold
+      - uid: analytics-sync-stale
+        title: Analytics publication overdue
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: The last successful Gold publication is older than the configured freshness threshold.
+          __dashboardUid__: ecommerce-delivery-analytics
+          __panelId__: '41'
+        data:
+          - <<: *query
+            model:
+              <<: *postgres
+              rawSql: |
+                SELECT now() AS time,
+                       (extract(epoch FROM now() - latest_success_at) / 60 > coalesce((SELECT (details->>'stale_minutes')::int
+                           FROM analytics.pipeline_health WHERE component='alert_config'),15))::int AS value
+                FROM analytics.pipeline_health
+                WHERE component = 'analytics_sync' AND latest_success_at IS NOT NULL
+          - *threshold
+      - uid: pipeline-critical-service-unavailable
+        title: Critical pipeline service unavailable
+        condition: C
+        for: 2m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: A recent monitoring check confirmed a critical service outage.
+          __dashboardUid__: ecommerce-delivery-analytics
+          __panelId__: '41'
+        data:
+          - <<: *query
+            model:
+              <<: *postgres
+              rawSql: |
+                SELECT now() AS time, CASE WHEN count(*) > 0 THEN
+                    (count(*) FILTER (WHERE status IN ('unavailable', 'failed', 'error', 'idle')) >
+                        coalesce((SELECT (details->>'critical_count')::int FROM analytics.pipeline_health WHERE component='alert_config'),0))::int
+                    END AS value
+                FROM analytics.pipeline_health
+                WHERE component IN ('postgres','kafka','debezium','spark_streaming_status','minio','airflow')
+                  AND status <> 'unknown' AND checked_at >= now() - coalesce((SELECT (details->>'stale_minutes')::int
+                      FROM analytics.pipeline_health WHERE component='alert_config'),15) * interval '1 minute'
+          - *threshold

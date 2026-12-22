@@ -1,0 +1,613 @@
+name: ecommerce-delivery-pipeline
+
+services:
+  minio:
+    image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    command: server /data --console-address ":9001"
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - minio_data:/data
+    networks:
+      - lakehouse
+
+  postgres:
+    image: docker.io/library/postgres:16.6
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
+      POSTGRES_USER: ${POSTGRES_USER:-ecommerce_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecommerce_dev_password}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-ecommerce_replication}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-ecommerce_replication_password}
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - lakehouse
+
+  kafka:
+    image: docker.io/apache/kafka:4.1.2
+    restart: unless-stopped
+    ports:
+      - "${KAFKA_EXTERNAL_PORT:-9092}:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://${KAFKA_EXTERNAL_HOST:-localhost}:${KAFKA_EXTERNAL_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 20s
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - lakehouse
+
+  kafka-connect:
+    image: quay.io/debezium/connect:3.8.0.Final
+    restart: unless-stopped
+    ports:
+      - "${KAFKA_CONNECT_PORT:-8083}:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: ecommerce-connect-cluster
+      CONFIG_STORAGE_TOPIC: _connect_configs
+      OFFSET_STORAGE_TOPIC: _connect_offsets
+      STATUS_STORAGE_TOPIC: _connect_status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONFIG_STORAGE_PARTITIONS: 1
+      OFFSET_STORAGE_PARTITIONS: 25
+      STATUS_STORAGE_PARTITIONS: 5
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      KEY_CONVERTER_SCHEMAS_ENABLE: "true"
+      VALUE_CONVERTER_SCHEMAS_ENABLE: "true"
+      INTERNAL_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      INTERNAL_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      REST_PORT: 8083
+      REST_HOST_NAME: 0.0.0.0
+      REST_ADVERTISED_HOST_NAME: kafka-connect
+      KAFKA_CONNECT_PLUGINS_DIR: /kafka/connect
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/connector-plugins >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+    networks:
+      - lakehouse
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    restart: unless-stopped
+    ports:
+      - "${KAFKA_UI_PORT:-8090}:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: ecommerce-connect
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://kafka-connect:8083
+      DYNAMIC_CONFIG_ENABLED: "true"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-connect:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - lakehouse
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: ecommerce-delivery-backend:local
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
+      POSTGRES_USER: ${POSTGRES_USER:-ecommerce_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecommerce_dev_password}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-ecommerce_replication}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-ecommerce_replication_password}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=2)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - lakehouse
+
+  simulator:
+    profiles: ["simulation"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ecommerce-delivery-simulator:local
+    restart: "no"
+    command: ["uv", "run", "--no-sync", "python", "-m", "simulator.generate_traffic"]
+    environment:
+      API_BASE_URL: ${SIMULATOR_API_BASE_URL:-http://backend:8000}
+      SIMULATOR_CUSTOMER_EMAIL: ${SIMULATOR_CUSTOMER_EMAIL:-customer03@example.test}
+      SIMULATOR_CUSTOMER_PASSWORD: ${SIMULATOR_CUSTOMER_PASSWORD:-DemoPassword!2026}
+      SIMULATOR_ADMIN_EMAIL: ${SIMULATOR_ADMIN_EMAIL:-customer01@example.test}
+      SIMULATOR_ADMIN_PASSWORD: ${SIMULATOR_ADMIN_PASSWORD:-DemoPassword!2026}
+      ORDERS_PER_MINUTE: ${ORDERS_PER_MINUTE:-5}
+      LATE_DELIVERY_RATE: ${LATE_DELIVERY_RATE:-0.15}
+      FAILED_ATTEMPT_RATE: ${FAILED_ATTEMPT_RATE:-0.05}
+      RETURN_RATE: ${RETURN_RATE:-0.08}
+      CANCELLATION_RATE: ${CANCELLATION_RATE:-0.02}
+      SIMULATION_DURATION_MINUTES: ${SIMULATION_DURATION_MINUTES:-30}
+      SIMULATION_CONTINUOUS: ${SIMULATION_CONTINUOUS:-false}
+      TRAFFIC_MODE: ${TRAFFIC_MODE:-constant}
+      RANDOM_SEED: ${RANDOM_SEED:-42}
+      SIMULATION_CYCLE_SECONDS: ${SIMULATION_CYCLE_SECONDS:-5}
+      SIMULATOR_STATE_PATH: /app/simulator-data/state.json
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - simulator_state:/app/simulator-data
+    networks:
+      - lakehouse
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: ecommerce-delivery-frontend:local
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - lakehouse
+
+  cdc-prepare:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: ecommerce-delivery-backend:local
+    restart: "no"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
+      POSTGRES_USER: ${POSTGRES_USER:-ecommerce_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecommerce_dev_password}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-ecommerce_replication}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-ecommerce_replication_password}
+    command: ["uv", "run", "--no-sync", "python", "-m", "scripts.configure_cdc"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - lakehouse
+
+  cdc-register:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: ecommerce-delivery-backend:local
+    restart: "no"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-ecommerce_replication}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:-ecommerce_replication_password}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_CONNECT_URL: http://kafka-connect:8083
+      CDC_READY_TIMEOUT: ${CDC_READY_TIMEOUT:-120}
+      CDC_CONNECTOR_STATUS_TIMEOUT: ${CDC_CONNECTOR_STATUS_TIMEOUT:-60}
+    command: ["uv", "run", "--no-sync", "python", "-m", "infrastructure.cdc.register_connector"]
+    depends_on:
+      cdc-prepare:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+      kafka-connect:
+        condition: service_healthy
+    networks:
+      - lakehouse
+
+  spark-master:
+    image: docker.io/apache/spark:4.3.0-scala2.13-java17-python3-ubuntu
+    restart: unless-stopped
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    ports:
+      - "${SPARK_MASTER_PORT:-7077}:7077"
+      - "${SPARK_MASTER_UI_PORT:-8088}:8080"
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/', timeout=2)\" >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    volumes:
+      - ./streaming:/opt/streaming:ro
+      - spark_events:/tmp/spark-events
+    networks:
+      - lakehouse
+
+  spark-worker:
+    image: docker.io/apache/spark:4.3.0-scala2.13-java17-python3-ubuntu
+    restart: unless-stopped
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077", "--webui-port", "8081", "--cores", "2", "--memory", "2G"]
+    ports:
+      - "${SPARK_WORKER_UI_PORT:-8081}:8081"
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      PYTHONPATH: /opt
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8081/', timeout=2)\" >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    volumes:
+      - ./streaming:/opt/streaming:ro
+      - spark_events:/tmp/spark-events
+    networks:
+      - lakehouse
+
+  lakehouse-prepare:
+    build: .
+    image: ecommerce-delivery-pipeline:local
+    restart: "no"
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: delivery-lake
+    command: ["sh", "-c", "chown -R 185:185 /tmp/spark-events && chown 185:185 /tmp/.ivy2 && exec uv run --no-sync python -m infrastructure.lakehouse.prepare"]
+    depends_on:
+      minio:
+        condition: service_started
+    volumes:
+      - spark_events:/tmp/spark-events
+      - spark_ivy:/tmp/.ivy2
+    networks:
+      - lakehouse
+
+  spark-lakehouse:
+    image: docker.io/apache/spark:4.3.0-scala2.13-java17-python3-ubuntu
+    restart: unless-stopped
+    command:
+      - sh
+      - -ec
+      - 'rm -f /tmp/spark-lakehouse.ready && exec /opt/spark/bin/spark-submit "$$@"'
+      - spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --deploy-mode
+      - client
+      - --packages
+      # Hadoop 3.5.0 uses AWS SDK 2.35.4. Install only the SDK modules S3A needs.
+      - io.delta:delta-spark_4.3_2.13:4.5.0,org.apache.hadoop:hadoop-aws:3.5.0,software.amazon.awssdk:s3-transfer-manager:2.35.4,software.amazon.awssdk:sts:2.35.4,org.apache.spark:spark-sql-kafka-0-10_2.13:4.3.0
+      - --exclude-packages
+      - software.amazon.awssdk:bundle
+      - --conf
+      # Leave room for Airflow's local reconciliation and prediction processes on Docker Desktop.
+      - spark.cores.max=${SPARK_STREAMING_CORES_MAX:-1}
+      - --conf
+      - spark.executor.cores=1
+      - --conf
+      - spark.executor.memory=1g
+      - --conf
+      - spark.driver.memory=1g
+      - --conf
+      - spark.sql.shuffle.partitions=4
+      # Constraint inference expands the CDC validation expressions across the Silver window plan.
+      - --conf
+      - spark.sql.constraintPropagation.enabled=false
+      - --conf
+      - spark.jars.ivy=/tmp/.ivy2
+      - --conf
+      - spark.jars.ivySettings=/opt/spark/conf/ivysettings.xml
+      - /opt/streaming/jobs/lakehouse_pipeline.py
+    ports:
+      - "${SPARK_LAKEHOUSE_DRIVER_UI_PORT:-4041}:4041"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPARK_DRIVER_HOST: spark-lakehouse
+      SPARK_DRIVER_UI_PORT: 4041
+      SPARK_LAKEHOUSE_CHECKPOINT_ROOT: s3a://delivery-lake/checkpoints/phase7
+      SPARK_LAKEHOUSE_ROOT: s3a://delivery-lake
+      SPARK_EVENT_LOG_DIR: /tmp/spark-events
+      SPARK_STREAMING_TOPICS: ecommerce.public.orders,ecommerce.public.order_items,ecommerce.public.products,ecommerce.public.deliveries,ecommerce.public.delivery_events,ecommerce.public.carriers,ecommerce.public.returns
+      SPARK_STARTING_OFFSETS: ${SPARK_STARTING_OFFSETS:-earliest}
+      SPARK_MAX_OFFSETS_PER_TRIGGER: ${SPARK_MAX_OFFSETS_PER_TRIGGER:-1000}
+      SPARK_TRIGGER_SECONDS: ${SPARK_TRIGGER_SECONDS:-5}
+      SPARK_WINDOW_DURATION: ${SPARK_WINDOW_DURATION:-5 minutes}
+      SPARK_MINUTE_WINDOW_DURATION: ${SPARK_MINUTE_WINDOW_DURATION:-1 minute}
+      SPARK_LOG_LEVEL: ${SPARK_LOG_LEVEL:-WARN}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: delivery-lake
+      MINIO_SECURE: "false"
+      PYSPARK_PYTHON: python3
+      PYSPARK_DRIVER_PYTHON: python3
+      PYTHONPATH: /opt
+      HOME: /tmp
+      IVY_HOME: /tmp/.ivy2
+    depends_on:
+      lakehouse-prepare:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+      spark-master:
+        condition: service_healthy
+      spark-worker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/spark-lakehouse.ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 180s
+    volumes:
+      - spark_events:/tmp/spark-events
+      - ./streaming:/opt/streaming:ro
+      - ./infrastructure/spark/ivysettings.xml:/opt/spark/conf/ivysettings.xml:ro
+      - spark_ivy:/tmp/.ivy2
+    networks:
+      - lakehouse
+
+  reconciliation:
+    profiles: ["reconciliation"]
+    image: docker.io/apache/spark:4.3.0-scala2.13-java17-python3-ubuntu
+    restart: "no"
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --deploy-mode
+      - client
+      - --packages
+      - io.delta:delta-spark_4.3_2.13:4.5.0,org.apache.hadoop:hadoop-aws:3.4.2,org.postgresql:postgresql:42.7.14
+      - --conf
+      - spark.executor.cores=1
+      - --conf
+      - spark.executor.memory=1g
+      - --conf
+      - spark.driver.memory=1g
+      - /opt/reconciliation/pipeline.py
+    environment:
+      PYTHONPATH: /opt
+      PYSPARK_PYTHON: python3
+      PYSPARK_DRIVER_PYTHON: python3
+      RECON_LAKEHOUSE_ROOT: s3a://delivery-lake
+      RECONCILIATION_MODE: ${RECONCILIATION_MODE:-full}
+      RECON_HISTORICAL_SILVER_PATH: s3a://delivery-lake/silver/commandes
+      RECON_OPERATIONAL_EVENT_ROOT: s3a://delivery-lake/silver/streaming
+      RECON_REPORT_ROOT: s3a://delivery-lake/reports/reconciliation
+      RECON_POSTGRES_JDBC_PACKAGE: org.postgresql:postgresql:42.7.14
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
+      POSTGRES_USER: ${POSTGRES_USER:-ecommerce_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecommerce_dev_password}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_SECURE: "false"
+    depends_on:
+      lakehouse-prepare:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      spark-master:
+        condition: service_healthy
+      spark-worker:
+        condition: service_healthy
+      spark-lakehouse:
+        condition: service_healthy
+    volumes:
+      - ./reconciliation:/opt/reconciliation:ro
+      - ./streaming:/opt/streaming:ro
+      - spark_events:/tmp/spark-events
+    networks:
+      - lakehouse
+
+  etl:
+    build: .
+    command: ["uv", "run", "--no-sync", "python", "main.py"]
+    environment: &lake_env
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: delivery-lake
+      ECOMMERCE_CSV_PATH: /app/datasets/raw/E-commerce_Delivery_Shipping_Data_2026.csv
+    depends_on:
+      minio:
+        condition: service_started
+    volumes:
+      - ./datasets:/app/datasets
+    networks:
+      - lakehouse
+
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    image: delivery-airflow:local
+    command: standalone
+    ports:
+      - "${AIRFLOW_PORT:-8082}:8080"
+    environment:
+      <<: *lake_env
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__PARALLELISM: ${AIRFLOW_PARALLELISM:-4}
+      PYTHONPATH: /opt/airflow/project
+      ECOMMERCE_CSV_PATH: /opt/airflow/datasets/raw/E-commerce_Delivery_Shipping_Data_2026.csv
+      SPARK_MASTER_URL: spark://spark-master:7077
+      # The Airflow image uses Python 3.13 while the official Spark worker
+      # image uses Python 3.10. Run Airflow-submitted reconciliation jobs in
+      # local Spark mode so the driver and Python workers share one runtime.
+      AIRFLOW_SPARK_MASTER_URL: ${AIRFLOW_SPARK_MASTER_URL:-local[1]}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://${POSTGRES_USER:-ecommerce_app}:${POSTGRES_PASSWORD:-ecommerce_dev_password}@postgres:5432/airflow
+      RECONCILIATION_MODE: full
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_CONNECT_URL: http://kafka-connect:8083
+      CDC_CONNECTOR_NAME: ecommerce-postgres-cdc
+      ANALYTICS_GOLD_ROOT: s3a://delivery-lake/gold/unified
+      ANALYTICS_STREAMING_GOLD_ROOT: s3a://delivery-lake/gold/streaming
+      ANALYTICS_MONITORING_REPORT_ROOT: s3a://delivery-lake/reports/monitoring
+      ANALYTICS_RECONCILIATION_REPORT_ROOT: s3a://delivery-lake/reports/reconciliation
+      ANALYTICS_SYNC_INTERVAL_MINUTES: ${ANALYTICS_SYNC_INTERVAL_MINUTES:-5}
+      ANALYTICS_SCHEMA: analytics
+      GRAFANA_DB_USER: ${GRAFANA_DB_USER:-grafana_reader}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-}
+      GRAFANA_ALERT_LATE_RATE: ${GRAFANA_ALERT_LATE_RATE:-0.15}
+      GRAFANA_ALERT_MIN_DELIVERED: ${GRAFANA_ALERT_MIN_DELIVERED:-20}
+      GRAFANA_ALERT_OVERDUE_COUNT: ${GRAFANA_ALERT_OVERDUE_COUNT:-0}
+      GRAFANA_ALERT_STALE_MINUTES: ${GRAFANA_ALERT_STALE_MINUTES:-15}
+      GRAFANA_ALERT_CRITICAL_COUNT: ${GRAFANA_ALERT_CRITICAL_COUNT:-0}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/api/v2/monitor/health', timeout=3)\" >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    depends_on:
+      minio:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-connect:
+        condition: service_healthy
+      spark-master:
+        condition: service_healthy
+      spark-worker:
+        condition: service_healthy
+      spark-lakehouse:
+        condition: service_healthy
+    volumes:
+      - airflow_home:/opt/airflow
+      - ./dags:/opt/airflow/dags
+      - .:/opt/airflow/project:ro
+      - ./datasets:/opt/airflow/datasets
+      - spark_events:/tmp/spark-events
+    networks:
+      - lakehouse
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_USERS_DEFAULT_THEME: dark
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/ecommerce_analytics.json
+      GRAFANA_DB_DATABASE: ${POSTGRES_DB:-ecommerce}
+      GRAFANA_DB_USER: ${GRAFANA_DB_USER:-grafana_reader}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - lakehouse
+
+volumes:
+  minio_data:
+  postgres_data:
+  airflow_home:
+  kafka_data:
+  spark_checkpoints:
+  spark_events:
+  spark_ivy:
+  simulator_state:
+  grafana_data:
+
+networks:
+  lakehouse:
+    driver: bridge

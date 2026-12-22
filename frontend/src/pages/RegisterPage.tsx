@@ -1,0 +1,14 @@
+import { ArrowRight, UserRoundPlus } from 'lucide-react'
+import { FormEvent, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
+import { extractApiError } from '../api/services'
+
+export function RegisterPage() {
+  const { register, login } = useAuth(); const { push } = useToast(); const navigate = useNavigate(); const [loading, setLoading] = useState(false)
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', city: '', address: '' })
+  const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) => setForm((current) => ({ ...current, [key]: event.target.value }))
+  const submit = async (event: FormEvent) => { event.preventDefault(); setLoading(true); try { await register(form); await login(form.email, form.password); push('Account created successfully', 'success'); navigate('/catalog') } catch (error) { push(extractApiError(error, 'Unable to create account'), 'error') } finally { setLoading(false) } }
+  return <div className="mx-auto max-w-3xl rounded-3xl border border-line bg-white p-7 shadow-soft md:p-12"><div className="flex items-start gap-4"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-coral/10 text-coral"><UserRoundPlus /></span><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-coral">Join northstar</p><h1 className="mt-2 text-3xl font-black text-ink">Create your account.</h1><p className="mt-2 text-sm text-slate">Your account is created in PostgreSQL through the FastAPI service.</p></div></div><form onSubmit={submit} className="mt-9 grid gap-5 md:grid-cols-2"><label><span className="label">Full name</span><input required className="input" value={form.name} onChange={set('name')} /></label><label><span className="label">Email</span><input required type="email" className="input" value={form.email} onChange={set('email')} /></label><label><span className="label">Password</span><input required minLength={8} type="password" className="input" value={form.password} onChange={set('password')} /></label><label><span className="label">Phone</span><input className="input" value={form.phone} onChange={set('phone')} /></label><label><span className="label">City</span><input className="input" value={form.city} onChange={set('city')} /></label><label><span className="label">Address</span><input className="input" value={form.address} onChange={set('address')} /></label><button disabled={loading} className="btn-primary md:col-span-2">{loading ? 'Creating account…' : 'Create account'} <ArrowRight size={17} /></button></form><p className="mt-6 text-center text-sm text-slate">Already have an account? <Link to="/login" className="font-bold text-navy">Sign in</Link></p></div>
+}

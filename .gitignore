@@ -1,0 +1,17 @@
+.venv/
+.venv-win/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+datasets/raw/*.csv
+etl/statistiques_journalieres.parquet
+simulator/state.json
+*.joblib
+.env
+.env.*
+!.env.example

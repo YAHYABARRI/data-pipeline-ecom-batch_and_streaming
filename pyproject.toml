@@ -1,0 +1,49 @@
+[project]
+name = "ecommerce-delivery-pipeline"
+version = "0.1.0"
+description = "E-commerce delivery data pipeline"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "alembic>=1.14,<2",
+    "confluent-kafka==2.16.2",
+    "email-validator>=2.2,<3",
+    "fastapi>=0.115,<1",
+    "kagglehub>=0.3.13",
+    "duckdb>=1.4.0",
+    "minio>=7.2.0",
+    "PyJWT>=2.10,<3",
+    "psycopg[binary]>=3.2,<4",
+    "pydantic-settings>=2.7,<3",
+    "pwdlib[argon2]>=0.2,<1",
+    "sqlalchemy>=2.0,<3",
+    "uvicorn[standard]>=0.34,<1",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28,<1",
+    "pytest>=8.3,<9",
+    "ruff>=0.9,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "unit: fast tests that do not require external services",
+    "integration: tests requiring an isolated PostgreSQL database",
+    "e2e: tests requiring the complete running platform",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+exclude = [".venv", "datasets", "frontend/node_modules"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

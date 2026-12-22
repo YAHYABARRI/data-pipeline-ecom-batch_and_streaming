@@ -1,0 +1,68 @@
+name: Full integration validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      JWT_SECRET_KEY: ${{ secrets.CI_JWT_SECRET_KEY }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install locked Python dependencies
+        run: uv sync --locked --dev
+
+      - name: Start isolated platform services
+        run: >-
+          docker compose up -d --build postgres minio kafka kafka-connect
+          spark-master spark-worker lakehouse-prepare spark-lakehouse backend
+          cdc-prepare cdc-register
+
+      - name: Migrate and seed isolated database
+        run: |
+          docker compose run --rm backend uv run --no-sync alembic upgrade head
+          docker compose run --rm backend uv run --no-sync python -m scripts.seed_database
+
+      - name: Run opt-in end-to-end tests
+        env:
+          E2E_TESTS_ENABLED: "1"
+          E2E_API_URL: http://localhost:8000
+          E2E_CUSTOMER_EMAIL: ${{ secrets.CI_CUSTOMER_EMAIL }}
+          E2E_CUSTOMER_PASSWORD: ${{ secrets.CI_CUSTOMER_PASSWORD }}
+          E2E_KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+          E2E_MINIO_ENDPOINT: localhost:9000
+          E2E_MINIO_ACCESS_KEY: minioadmin
+          E2E_MINIO_SECRET_KEY: minioadmin
+        run: uv run pytest -m e2e -v
+
+      - name: Collect service logs
+        if: always()
+        run: docker compose logs --no-color > integration-compose.log
+
+      - name: Upload service logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-compose-logs
+          path: integration-compose.log
+
+      - name: Stop isolated platform services
+        if: always()
+        run: docker compose down -v

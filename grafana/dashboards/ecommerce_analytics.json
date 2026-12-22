@@ -1,0 +1,3779 @@
+{
+  "id": null,
+  "uid": "ecommerce-delivery-analytics",
+  "title": "E-commerce Delivery Analytics",
+  "description": "Order cohorts, delivery performance and CDC health from PostgreSQL Analytics. Monetary amounts represent gross order value.",
+  "tags": [
+    "e-commerce",
+    "delivery",
+    "lakehouse"
+  ],
+  "timezone": "utc",
+  "editable": false,
+  "schemaVersion": 40,
+  "version": 2,
+  "style": "dark",
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "source",
+        "label": "Data source",
+        "hide": 0,
+        "multi": false,
+        "skipUrlSync": false,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "allValue": "'__all'",
+        "type": "custom",
+        "query": "Historical : historical,Operational : operational",
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": false
+          },
+          {
+            "text": "Historical",
+            "value": "historical",
+            "selected": false
+          },
+          {
+            "text": "Operational",
+            "value": "operational",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "currency",
+        "label": "Currency",
+        "hide": 0,
+        "multi": false,
+        "skipUrlSync": false,
+        "includeAll": false,
+        "current": {
+          "text": "USD",
+          "value": "USD",
+          "selected": true
+        },
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "ecommerce-postgres"
+        },
+        "definition": "SELECT currency FROM analytics.dashboard_orders WHERE currency IS NOT NULL UNION SELECT 'USD' ORDER BY 1",
+        "query": "SELECT currency FROM analytics.dashboard_orders WHERE currency IS NOT NULL UNION SELECT 'USD' ORDER BY 1",
+        "refresh": 1,
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "category",
+        "label": "Product category",
+        "hide": 0,
+        "multi": false,
+        "skipUrlSync": false,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "allValue": "'__all'",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "ecommerce-postgres"
+        },
+        "definition": "SELECT DISTINCT unnest(categories) AS category FROM analytics.dashboard_orders ORDER BY 1",
+        "query": "SELECT DISTINCT unnest(categories) AS category FROM analytics.dashboard_orders ORDER BY 1",
+        "refresh": 1,
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "city",
+        "label": "City",
+        "hide": 0,
+        "multi": false,
+        "skipUrlSync": false,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "allValue": "'__all'",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "ecommerce-postgres"
+        },
+        "definition": "SELECT DISTINCT city FROM analytics.dashboard_orders WHERE city IS NOT NULL ORDER BY city",
+        "query": "SELECT DISTINCT city FROM analytics.dashboard_orders WHERE city IS NOT NULL ORDER BY city",
+        "refresh": 1,
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "order_status",
+        "label": "Order status",
+        "hide": 0,
+        "multi": false,
+        "skipUrlSync": false,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "allValue": "'__all'",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "ecommerce-postgres"
+        },
+        "definition": "SELECT DISTINCT order_status FROM analytics.dashboard_orders WHERE order_status IS NOT NULL ORDER BY order_status",
+        "query": "SELECT DISTINCT order_status FROM analytics.dashboard_orders WHERE order_status IS NOT NULL ORDER BY order_status",
+        "refresh": 1,
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "carrier",
+        "label": "Carrier",
+        "hide": 0,
+        "multi": false,
+        "skipUrlSync": false,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "allValue": "'__all'",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "ecommerce-postgres"
+        },
+        "definition": "SELECT DISTINCT carrier FROM analytics.dashboard_orders WHERE carrier IS NOT NULL ORDER BY carrier",
+        "query": "SELECT DISTINCT carrier FROM analytics.dashboard_orders WHERE carrier IS NOT NULL ORDER BY carrier",
+        "refresh": 1,
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "origin",
+        "label": "Origin",
+        "hide": 0,
+        "multi": false,
+        "skipUrlSync": false,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "allValue": "'__all'",
+        "type": "custom",
+        "query": "Simulated : true,Non-simulated operational : false",
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": false
+          },
+          {
+            "text": "Simulated",
+            "value": "true",
+            "selected": false
+          },
+          {
+            "text": "Non-simulated operational",
+            "value": "false",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 100,
+      "title": "Executive Overview",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 101,
+      "title": "Total Orders",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Unique order IDs in the selected order-date cohort. Includes cancelled orders.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           COUNT(*)::numeric AS n, NULL::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w)::double precision AS \"Orders\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, COUNT(*)::numeric AS n, NULL::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, SUM(n)::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 102,
+      "title": "Total Order Value · $currency",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Gross order amount in the selected currency, including cancelled orders. Accounting revenue and refunds are unavailable.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           SUM(order_value)::numeric AS n, NULL::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w)::double precision AS \"Order value\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, SUM(order_value)::numeric AS n, NULL::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, SUM(n)::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          },
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 103,
+      "title": "Delivered Orders",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Orders whose latest delivery is marked delivered.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED')::numeric AS n, NULL::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w)::double precision AS \"Delivered\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED')::numeric AS n, NULL::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, SUM(n)::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#4ADE80"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 104,
+      "title": "Active Deliveries",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Latest active delivery status among orders created in the selected period.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           COUNT(*) FILTER (WHERE delivery_status IN ('PENDING','ASSIGNED','SHIPPED','OUT_FOR_DELIVERY','IN_TRANSIT','DELAYED'))::numeric AS n, NULL::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w)::double precision AS \"Active\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, COUNT(*) FILTER (WHERE delivery_status IN ('PENDING','ASSIGNED','SHIPPED','OUT_FOR_DELIVERY','IN_TRANSIT','DELAYED'))::numeric AS n, NULL::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, SUM(n)::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 105,
+      "title": "Late Delivery Rate",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Late delivered orders divided by delivered orders with a known timeliness flag.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED' AND is_late)::numeric AS n, COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED' AND is_late IS NOT NULL)::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w / NULLIF(SUM(d) OVER w, 0))::double precision AS \"Late rate\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED' AND is_late)::numeric AS n, COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED' AND is_late IS NOT NULL)::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, (SUM(n) / NULLIF(SUM(d), 0))::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "No data",
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#4ADE80"
+              },
+              {
+                "value": 0.1,
+                "color": "#FBBF24"
+              },
+              {
+                "value": 0.15,
+                "color": "#FB7185"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 106,
+      "title": "Average Delivery Time",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Mean elapsed hours for delivered orders with known durations. Historical data is recorded in whole days.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           SUM(delivery_hours) FILTER (WHERE delivery_status = 'DELIVERED')::numeric AS n, COUNT(delivery_hours) FILTER (WHERE delivery_status = 'DELIVERED')::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w / NULLIF(SUM(d) OVER w, 0))::double precision AS \"Mean\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, SUM(delivery_hours) FILTER (WHERE delivery_status = 'DELIVERED')::numeric AS n, COUNT(delivery_hours) FILTER (WHERE delivery_status = 'DELIVERED')::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, (SUM(n) / NULLIF(SUM(d), 0))::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: h",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 107,
+      "title": "Return Rate",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Orders with one or more return requests divided by orders in the selected order-date cohort.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           COUNT(*) FILTER (WHERE return_count > 0)::numeric AS n, COUNT(*)::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w / NULLIF(SUM(d) OVER w, 0))::double precision AS \"Return rate\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, COUNT(*) FILTER (WHERE return_count > 0)::numeric AS n, COUNT(*)::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, (SUM(n) / NULLIF(SUM(d), 0))::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 108,
+      "title": "Orders Per Minute",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational orders per elapsed minute, over up to 15 minutes ending at the last successful publication. Comparison uses the preceding window of equal length.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), watermark AS (\n    SELECT latest_success_at FROM analytics.pipeline_health WHERE component='analytics_sync'\n), scope AS (\n    SELECT greatest(lo, least(hi, latest_success_at) - interval '15 min') AS a,\n           least(hi, latest_success_at) AS z\n    FROM b CROSS JOIN watermark WHERE latest_success_at >= now() - interval '15 min'\n), live AS (SELECT * FROM analytics.dashboard_orders WHERE source_system = 'operational' AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring})))\nSELECT count(live.order_id)*60.0/extract(epoch FROM z-a) AS \"Orders/min\"\nFROM scope LEFT JOIN live ON ordered_at >= a AND ordered_at < z\nWHERE a < z AND EXISTS (SELECT FROM live) GROUP BY a,z"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), watermark AS (\n    SELECT latest_success_at FROM analytics.pipeline_health WHERE component='analytics_sync'\n), scope AS (\n    SELECT greatest(lo, least(hi, latest_success_at) - interval '15 min') AS a,\n           least(hi, latest_success_at) AS z\n    FROM b CROSS JOIN watermark WHERE latest_success_at >= now() - interval '15 min'\n), live AS (SELECT * FROM analytics.dashboard_orders WHERE source_system = 'operational' AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring})))\nSELECT (count(*) FILTER (WHERE ordered_at >= a AND ordered_at < z) -\n        count(*) FILTER (WHERE ordered_at >= a-(z-a) AND ordered_at < a))::numeric /\n       NULLIF(count(*) FILTER (WHERE ordered_at >= a-(z-a) AND ordered_at < a),0) AS \"Δ previous period\"\nFROM scope CROSS JOIN live WHERE a < z"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 109,
+      "title": "Business Analytics",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 110,
+      "title": "Orders Over Time",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Order creation date in UTC. Period follows the dashboard time picker.",
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(ordered_at,$__interval), COUNT(*) AS \"Orders\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "gradientMode": "opacity"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 111,
+      "title": "Order Value Over Time · $currency",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Gross order value in the selected currency.",
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(ordered_at,$__interval), SUM(order_value)::double precision AS \"Order value\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "gradientMode": "opacity"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Order value"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#60A5FA"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 112,
+      "title": "Orders by Product Category",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 8,
+        "h": 9
+      },
+      "pluginVersion": "11.5.2",
+      "description": "A multi-category order contributes once per category. Categories do not add up to total orders.",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Category",
+        "stacking": "none",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT category AS \"Category\", count(*) AS \"Orders\"\nFROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o CROSS JOIN LATERAL unnest(categories) category\nWHERE '__all' IN (${category:sqlstring}) OR category IN (${category:sqlstring})\nGROUP BY category ORDER BY count(*) DESC, category LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 113,
+      "title": "Orders by City",
+      "type": "barchart",
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 8,
+        "h": 9
+      },
+      "pluginVersion": "11.5.2",
+      "description": "",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "City",
+        "stacking": "none",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT city AS \"City\", COUNT(*) AS \"Orders\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE city IS NOT NULL GROUP BY city ORDER BY count(*) DESC, city LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 114,
+      "title": "Order Status Distribution",
+      "type": "piechart",
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 8,
+        "h": 9
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Order status is captured by the operational application. Historical records contain a delivery status.",
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [
+          "percent"
+        ],
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Orders$/",
+          "limit": 20
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT order_status AS \"Status\", COUNT(*) AS \"Orders\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE order_status IS NOT NULL GROUP BY order_status ORDER BY count(*) DESC, order_status"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 115,
+      "title": "Delivery Performance",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 116,
+      "title": "Delivery Success Rate",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 6,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Delivered divided by delivered, failed and returned deliveries. In-progress and cancelled deliveries are outside the denominator.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED')::numeric AS n, COUNT(*) FILTER (WHERE delivery_status IN ('DELIVERED','FAILED','RETURNED'))::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w / NULLIF(SUM(d) OVER w, 0))::double precision AS \"Success rate\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED')::numeric AS n, COUNT(*) FILTER (WHERE delivery_status IN ('DELIVERED','FAILED','RETURNED'))::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, (SUM(n) / NULLIF(SUM(d), 0))::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": {
+              "mode": "thresholds"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#FB7185"
+              },
+              {
+                "value": 0.85,
+                "color": "#FBBF24"
+              },
+              {
+                "value": 0.95,
+                "color": "#4ADE80"
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 117,
+      "title": "On-Time vs Late Deliveries",
+      "type": "barchart",
+      "gridPos": {
+        "x": 6,
+        "y": 28,
+        "w": 9,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Delivered orders with a verified timing flag.",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Outcome",
+        "stacking": "normal",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT 'Delivered' AS \"Outcome\", COUNT(*) FILTER (WHERE NOT is_late) AS \"On time\", COUNT(*) FILTER (WHERE is_late) AS \"Late\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE delivery_status='DELIVERED' AND is_late IS NOT NULL GROUP BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "On time"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#4ADE80"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Late"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FBBF24"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 118,
+      "title": "Average Delivery Time Over Time",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 15,
+        "y": 28,
+        "w": 9,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Mean elapsed delivery time grouped by order creation date.",
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(ordered_at,$__interval), AVG(delivery_hours) AS \"Average\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE delivery_status='DELIVERED' AND delivery_hours IS NOT NULL GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: h",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "gradientMode": "opacity"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 119,
+      "title": "Carrier Performance Comparison",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT carrier AS \"Carrier\", count(*) AS \"Deliveries\",\nCOUNT(*) FILTER (WHERE delivery_status='DELIVERED') AS \"Delivered\",\n(COUNT(*) FILTER (WHERE delivery_status='DELIVERED' AND is_late))::float / NULLIF(COUNT(*) FILTER (WHERE delivery_status='DELIVERED' AND is_late IS NOT NULL),0) AS \"Late rate\",\nAVG(delivery_hours) FILTER (WHERE delivery_status='DELIVERED') AS \"Average hours\"\nFROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE carrier IS NOT NULL GROUP BY carrier ORDER BY count(*) DESC, carrier LIMIT 15"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Late rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#4ADE80"
+                    },
+                    {
+                      "value": 0.1,
+                      "color": "#FBBF24"
+                    },
+                    {
+                      "value": 0.15,
+                      "color": "#FB7185"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom",
+                "value": {
+                  "cellOptions": {
+                    "type": "color-text"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average hours"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: h"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 120,
+      "title": "Active Deliveries by Status",
+      "type": "barchart",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Status",
+        "stacking": "none",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT delivery_status AS \"Status\", COUNT(*) AS \"Active\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE delivery_status IN ('PENDING','ASSIGNED','SHIPPED','OUT_FOR_DELIVERY','IN_TRANSIT','DELAYED') GROUP BY delivery_status ORDER BY count(*) DESC, delivery_status"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Active"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FBBF24"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 40,
+      "title": "Overdue Deliveries",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational deliveries still active after their promised deadline. The selected period applies to order creation.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT order_reference AS \"Order\", city AS \"City\", carrier AS \"Carrier\", delivery_status AS \"Status\",\ndue_at AS \"Promised at\", extract(epoch FROM now()-due_at)/3600 AS \"Hours overdue\"\nFROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE source_system='operational' AND delivery_status IN ('PENDING','ASSIGNED','SHIPPED','OUT_FOR_DELIVERY','IN_TRANSIT','DELAYED') AND due_at < now()\nORDER BY due_at, order_id LIMIT 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hours overdue"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: h"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#FBBF24"
+                    },
+                    {
+                      "value": 24,
+                      "color": "#FB7185"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom",
+                "value": {
+                  "cellOptions": {
+                    "type": "color-text"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 122,
+      "title": "Real-Time Streaming · Published Snapshots",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 123,
+      "title": "Orders Per Minute",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 15,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Completed minute buckets before the most recent successful publication, capped at the last 15 minutes. Zero indicates an observed empty minute.",
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), watermark AS (\n    SELECT latest_success_at FROM analytics.pipeline_health WHERE component='analytics_sync'\n), scope AS (\n    SELECT greatest(lo, least(hi, latest_success_at) - interval '15 min') AS a,\n           least(hi, latest_success_at) AS z\n    FROM b CROSS JOIN watermark WHERE latest_success_at >= now() - interval '15 min'\n), live AS (SELECT * FROM analytics.dashboard_orders WHERE source_system = 'operational' AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring})))\nSELECT minute AS time, COUNT(live.order_id)::double precision AS \"Orders/min\"\nFROM scope CROSS JOIN LATERAL generate_series(date_trunc('minute',a), date_trunc('minute',z) - interval '1 minute', interval '1 minute') minute\nLEFT JOIN live ON live.ordered_at >= greatest(a,minute) AND live.ordered_at < minute + interval '1 minute'\nWHERE EXISTS (SELECT FROM live) AND minute >= a GROUP BY minute ORDER BY minute"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "gradientMode": "opacity"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 124,
+      "title": "Publication & Latency",
+      "type": "table",
+      "gridPos": {
+        "x": 15,
+        "y": 51,
+        "w": 9,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Grafana refreshes every 30 seconds. Airflow is configured to schedule Gold synchronization every five minutes by default. Actual publication depends on job completion. Latency covers PostgreSQL delivery event time to Spark processing.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH live AS (SELECT * FROM analytics.dashboard_orders WHERE source_system = 'operational' AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))), lag AS (\n SELECT percentile_cont(.5) WITHIN GROUP (ORDER BY extract(epoch FROM e.processed_at-e.event_at)) AS seconds\n FROM analytics.dashboard_delivery_events e JOIN live USING(order_id)\n WHERE $__timeFilter(e.event_at) AND e.processed_at >= e.event_at\n)\nSELECT checked_at AS \"Last publication\", extract(epoch FROM now()-checked_at) AS \"Age since publication\", seconds AS \"Median delivery CDC latency\",\n       coalesce((SELECT (details->>'schedule_minutes')::int FROM analytics.pipeline_health WHERE component='alert_config'),5) AS \"Scheduled interval (min)\"\nFROM analytics.pipeline_health CROSS JOIN lag WHERE component='analytics_sync' AND status='healthy'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Age since publication"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median delivery CDC latency"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 125,
+      "title": "Incoming Orders Over Time",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational order creation over the whole selected period, published through Gold.",
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(ordered_at,$__interval), count(*) AS \"Incoming orders\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE source_system='operational' GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "gradientMode": "opacity"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 126,
+      "title": "Delivery Status Updates",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 58,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Unique operational delivery transition events by event time. Order dimensions use the latest published record.",
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH live AS (SELECT * FROM analytics.dashboard_orders WHERE source_system = 'operational' AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring})))\nSELECT $__timeGroupAlias(e.event_at,$__interval), e.delivery_status AS metric, count(*) AS value\nFROM analytics.dashboard_delivery_events e JOIN live USING (order_id)\nWHERE $__timeFilter(e.event_at) AND e.delivery_status IS NOT NULL AND e.delivery_status IS DISTINCT FROM e.previous_status\nGROUP BY 1,2 ORDER BY 1,2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "gradientMode": "opacity"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 127,
+      "title": "Latest Order Events",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 66,
+        "w": 24,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Latest observed CDC update for each operational order. A single order appears once, including after a replay.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT observed_at AS \"Observed at\", order_reference AS \"Order\", order_status AS \"Latest order status\",\n  delivery_status AS \"Latest delivery\", city AS \"City\", is_simulated AS \"Simulated\"\nFROM (SELECT * FROM analytics.dashboard_orders WHERE source_system = 'operational' AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o WHERE $__timeFilter(observed_at) ORDER BY observed_at DESC NULLS LAST, order_id LIMIT 25"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 128,
+      "title": "Returns Analysis",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 73,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 129,
+      "title": "Total Returns",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 74,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Return requests for orders created in the selected period, including historical requests without a request timestamp.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           SUM(return_count)::numeric AS n, NULL::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w)::double precision AS \"Return requests\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, SUM(return_count)::numeric AS n, NULL::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, SUM(n)::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 130,
+      "title": "Return Rate",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 74,
+        "w": 6,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Share of orders with at least one return request. Multiple requests on an order count once in this rate.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 24
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), buckets AS (\n    SELECT date_bin(make_interval(secs => greatest(60, ceil(extract(epoch FROM hi-lo)/50))), ordered_at, lo) AS time,\n           COUNT(*) FILTER (WHERE return_count > 0)::numeric AS n, COUNT(*)::numeric AS d FROM population CROSS JOIN b WHERE current_period GROUP BY 1\n)\nSELECT time, (SUM(n) OVER w / NULLIF(SUM(d) OVER w, 0))::double precision AS \"Return rate\" FROM buckets WINDOW w AS (ORDER BY time) ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH b AS (SELECT $__timeFrom()::timestamptz AS lo, $__timeTo()::timestamptz AS hi), population AS (\n    SELECT o.*, (o.ordered_at >= lo) AS current_period FROM analytics.dashboard_orders o CROSS JOIN b\n    WHERE o.ordered_at >= lo - (hi-lo) AND o.ordered_at <= hi AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))\n), totals AS (\n    SELECT current_period, COUNT(*) FILTER (WHERE return_count > 0)::numeric AS n, COUNT(*)::numeric AS d FROM population GROUP BY 1\n), value AS (SELECT current_period, (SUM(n) / NULLIF(SUM(d), 0))::double precision AS v FROM totals GROUP BY 1)\nSELECT (max(v) FILTER (WHERE current_period) - max(v) FILTER (WHERE NOT current_period))\n       / NULLIF(ABS(max(v) FILTER (WHERE NOT current_period)), 0) AS \"Δ previous period\" FROM value"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Δ previous period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 131,
+      "title": "Returns Over Time",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 74,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Grouped by order creation date. Historical return request timestamps are unavailable.",
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(ordered_at,$__interval), SUM(return_count) AS \"Return requests\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "gradientMode": "opacity"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Return requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A78BFA"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 132,
+      "title": "Return Reasons",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 74,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Only recorded reasons are grouped. A request without a reason still contributes to the total.",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Reason",
+        "stacking": "none",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT reason AS \"Reason\", COUNT(*) AS \"Requests\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o CROSS JOIN LATERAL unnest(return_reasons) reason WHERE reason <> '' GROUP BY reason ORDER BY count(*) DESC, reason LIMIT 12"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A78BFA"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 133,
+      "title": "Returns by Product Category",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 82,
+        "w": 24,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Return requests attributed to the order’s categories. One request may appear in multiple categories because return items are unavailable.",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Category",
+        "stacking": "none",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT category AS \"Category\", SUM(o.return_count) AS \"Requests\" FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o CROSS JOIN LATERAL unnest(categories) category WHERE return_count > 0 AND ('__all' IN (${category:sqlstring}) OR category IN (${category:sqlstring})) GROUP BY category ORDER BY sum(o.return_count) DESC, category LIMIT 12"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A78BFA"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 134,
+      "title": "Predictive Delivery Analytics",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 89,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 135,
+      "title": "Model scope",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 90,
+        "w": 24,
+        "h": 3
+      },
+      "pluginVersion": "11.5.2",
+      "description": "",
+      "options": {
+        "mode": "markdown",
+        "content": "**Experimental scores** · Historical validation only. The app promises seven days on every order. Risk bands use the full historical validation cohort. Operational ranking remains unverified."
+      }
+    },
+    {
+      "id": 136,
+      "title": "Total Scored Orders",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 93,
+        "w": 4,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational orders by creation date. Coverage includes unscored orders. Version is the latest used in this selection. Historical validation only.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/"
+        },
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n) SELECT count(delay_probability) AS \"Value\" FROM orders HAVING count(*) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 137,
+      "title": "High Risk Orders",
+      "type": "stat",
+      "gridPos": {
+        "x": 4,
+        "y": 93,
+        "w": 4,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational orders by creation date. Coverage includes unscored orders. Version is the latest used in this selection. Historical validation only.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/"
+        },
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n) SELECT count(*) FILTER (WHERE risk_level='HIGH') AS \"Value\" FROM orders HAVING count(*) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FB7185"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 138,
+      "title": "Average Delay Probability",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 93,
+        "w": 4,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational orders by creation date. Coverage includes unscored orders. Version is the latest used in this selection. Historical validation only.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/"
+        },
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n) SELECT avg(delay_probability) AS \"Value\" FROM orders HAVING count(*) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 139,
+      "title": "Prediction Coverage",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 93,
+        "w": 4,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational orders by creation date. Coverage includes unscored orders. Version is the latest used in this selection. Historical validation only.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/"
+        },
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n) SELECT count(delay_probability)::float / nullif(count(*),0) AS \"Value\" FROM orders HAVING count(*) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 140,
+      "title": "Model Version",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 93,
+        "w": 4,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational orders by creation date. Coverage includes unscored orders. Version is the latest used in this selection. Historical validation only.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/"
+        },
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n) SELECT (array_agg(model_version ORDER BY prediction_timestamp DESC NULLS LAST))[1] AS \"Value\" FROM orders HAVING count(*) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 141,
+      "title": "Last Prediction Time",
+      "type": "stat",
+      "gridPos": {
+        "x": 20,
+        "y": 93,
+        "w": 4,
+        "h": 4
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Operational orders by creation date. Coverage includes unscored orders. Version is the latest used in this selection. Historical validation only.",
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value$/"
+        },
+        "textMode": "value",
+        "graphMode": "none",
+        "colorMode": "value",
+        "justifyMode": "center"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n) SELECT extract(epoch FROM max(prediction_timestamp))*1000 AS \"Value\" FROM orders HAVING count(*) > 0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsLocal",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 142,
+      "title": "Risk Level Distribution",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 97,
+        "w": 10,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Orders",
+        "stacking": "normal",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n)\nSELECT 'Scored' AS \"Orders\", count(*) FILTER (WHERE risk_level='LOW') AS \"LOW\" , count(*) FILTER (WHERE risk_level='MEDIUM') AS \"MEDIUM\" , count(*) FILTER (WHERE risk_level='HIGH') AS \"HIGH\"  FROM orders WHERE delay_probability IS NOT NULL GROUP BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LOW"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#4ADE80"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MEDIUM"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FBBF24"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "HIGH"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FB7185"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 143,
+      "title": "Predicted Delay Risk Over Time",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 10,
+        "y": 97,
+        "w": 14,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Average initial probability by order creation time. Calculated after Silver and Gold publication.",
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n)\nSELECT $__timeGroupAlias(ordered_at,$__interval), avg(delay_probability) AS \"Predicted risk\"\nFROM orders WHERE delay_probability IS NOT NULL GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "always",
+            "spanNulls": false,
+            "gradientMode": "opacity"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Predicted risk"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#60A5FA"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 144,
+      "title": "High Risk Orders by City",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 105,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "City",
+        "stacking": "none",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n)\nSELECT city AS \"City\", count(*) AS \"HIGH\" FROM orders WHERE risk_level='HIGH' AND city IS NOT NULL\nGROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "HIGH"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FB7185"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 145,
+      "title": "High Risk Orders by Product Category",
+      "type": "barchart",
+      "gridPos": {
+        "x": 12,
+        "y": 105,
+        "w": 12,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "An order may appear once in each of its categories.",
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Category",
+        "stacking": "none",
+        "showValue": "auto",
+        "barWidth": 0.72,
+        "groupWidth": 0.74,
+        "barRadius": 0.12,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n)\nSELECT category AS \"Category\", count(*) AS \"HIGH\" FROM orders CROSS JOIN LATERAL unnest(categories) category\nWHERE risk_level='HIGH' AND ('__all' IN (${category:sqlstring}) OR category IN (${category:sqlstring}))\nGROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "HIGH"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FB7185"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 146,
+      "title": "Predicted vs Observed Delays",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 113,
+        "w": 14,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Only scores computed before actual delivery. Observed delay is measured against the original promise.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n)\nSELECT model_version AS \"Version\", CASE WHEN is_simulated THEN 'Simulated' WHEN NOT is_simulated\n       THEN 'Non-simulated' ELSE 'Unknown' END AS \"Origin\", count(*) AS \"Delivered\",\n       avg(delay_probability) AS \"Predicted\", avg((delivered_at>promised_at)::int) AS \"Observed\",\n       avg(power(delay_probability - (delivered_at>promised_at)::int,2)) AS \"Brier\"\nFROM orders WHERE delivery_status='DELIVERED' AND delivered_at>prediction_timestamp\nGROUP BY 1,2 ORDER BY 1 DESC,2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Predicted"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Observed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Brier"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 147,
+      "title": "Model Monitoring",
+      "type": "table",
+      "gridPos": {
+        "x": 14,
+        "y": 113,
+        "w": 10,
+        "h": 7
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Global monitoring checks. Categories are descriptive only. A missing CDC insert prevents scoring.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT m.label AS \"Check\", m.result AS \"Latest result\"\nFROM analytics.pipeline_health h CROSS JOIN LATERAL (VALUES\n  (1,'Model artifact',CASE WHEN checked_at < now()-interval '15 min' THEN 'Stale' ELSE status END),\n  (2,'Last scoring run',details->>'last_scoring_status'),\n  (3,'Pending',details->>'pending'),\n  (4,'Missing creation events',details->>'missing_snapshot'),\n  (5,'Missing feature values',details->>'missing_values'),\n  (6,'Incompatible inputs',details->>'incompatible'),\n  (7,'Unknown categories',details->>'unknown_category'),\n  (8,'Unknown cities',details->>'unknown_city'),\n  (9,'Last check (UTC)',to_char(checked_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI'))\n) m(position,label,result) WHERE h.component='delivery_model' ORDER BY m.position"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 148,
+      "title": "Orders Requiring Attention",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 120,
+        "w": 24,
+        "h": 8
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Active deliveries ranked by their initial score. The application uses a fixed seven-day promise. Operational ranking is unvalidated.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH orders AS (\n    SELECT o.*, p.model_version, p.risk_level, p.delay_probability, p.prediction_timestamp,\n           p.promised_at, p.amount, p.prediction_status\n    FROM (SELECT * FROM analytics.dashboard_orders WHERE $__timeFilter(ordered_at) AND ('__all' IN (${source:sqlstring}) OR source_system IN (${source:sqlstring}))\nAND currency = ${currency:sqlstring}\nAND ('__all' IN (${category:sqlstring}) OR categories && ARRAY[${category:sqlstring}]::text[])\nAND ('__all' IN (${city:sqlstring}) OR city IN (${city:sqlstring}))\nAND ('__all' IN (${order_status:sqlstring}) OR order_status IN (${order_status:sqlstring}))\nAND ('__all' IN (${carrier:sqlstring}) OR carrier IN (${carrier:sqlstring}))\nAND ('__all' IN (${origin:sqlstring}) OR is_simulated::text IN (${origin:sqlstring}))) o LEFT JOIN analytics.delivery_predictions p USING(order_id)\n    WHERE o.source_system='operational'\n)\nSELECT source_id AS \"Order ID\", city AS \"City\", array_to_string(categories, ', ') AS \"Product Category\",\n       amount AS \"Order Amount (USD)\", promised_at AS \"Promised Delivery Time\",\n       delay_probability AS \"Delay Probability\", risk_level AS \"Risk Level\", prediction_timestamp AS \"Prediction Time\"\nFROM orders WHERE delivery_status IN ('PENDING','ASSIGNED','SHIPPED','OUT_FOR_DELIVERY','IN_TRANSIT','DELAYED') AND delay_probability IS NOT NULL\nORDER BY delay_probability DESC, promised_at, order_id LIMIT 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Delay Probability"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Order Amount (USD)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Risk Level"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "LOW": {
+                        "text": "LOW",
+                        "color": "#4ADE80",
+                        "index": 0
+                      },
+                      "MEDIUM": {
+                        "text": "MEDIUM",
+                        "color": "#FBBF24",
+                        "index": 1
+                      },
+                      "HIGH": {
+                        "text": "HIGH",
+                        "color": "#FB7185",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 149,
+      "title": "Data Pipeline Health",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 128,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 41,
+      "title": "Service Checks & Freshness",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 129,
+        "w": 24,
+        "h": 9
+      },
+      "pluginVersion": "11.5.2",
+      "description": "Latest checks published by Airflow. A check older than 15 minutes is stale. Unknown means there is no verified status. Independent of business filters.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ecommerce-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "ecommerce-postgres"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH components(position,component,label) AS (VALUES\n (1,'postgres','PostgreSQL'),(2,'debezium','Debezium'),(3,'kafka','Kafka'),(4,'spark_streaming_status','Spark Structured Streaming'),\n (5,'minio','MinIO'),(6,'airflow','Airflow'),(7,'data_quality','Data Quality'),(8,'analytics_sync','Data Freshness'),(9,'reconciliation','Reconciliation'))\nSELECT c.label AS \"Component\", CASE WHEN h.checked_at IS NULL THEN 'Unknown' WHEN h.checked_at < now()-interval '15 minutes' THEN 'Stale'\nELSE initcap(replace(h.status,'_',' ')) END AS \"Status\", h.checked_at AS \"Checked at\", extract(epoch FROM now()-h.checked_at) AS \"Age\",\nCASE WHEN c.component IN ('data_quality','reconciliation') THEN h.data_quality_failures END AS \"Reported failures\"\nFROM components c LEFT JOIN analytics.pipeline_health h USING(component) ORDER BY position"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "noValue": "No data",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2DD4BF"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Age"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#4ADE80"
+                    },
+                    {
+                      "value": 600,
+                      "color": "#FBBF24"
+                    },
+                    {
+                      "value": 900,
+                      "color": "#FB7185"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom",
+                "value": {
+                  "cellOptions": {
+                    "type": "color-text"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Healthy": {
+                        "text": "Healthy",
+                        "color": "#4ADE80",
+                        "index": 0
+                      },
+                      "Active": {
+                        "text": "Active",
+                        "color": "#4ADE80",
+                        "index": 1
+                      },
+                      "Passed": {
+                        "text": "Passed",
+                        "color": "#4ADE80",
+                        "index": 2
+                      },
+                      "Idle": {
+                        "text": "Idle",
+                        "color": "#FBBF24",
+                        "index": 3
+                      },
+                      "Stale": {
+                        "text": "Stale",
+                        "color": "#FBBF24",
+                        "index": 4
+                      },
+                      "Unknown": {
+                        "text": "Unknown",
+                        "color": "#A7B3C5",
+                        "index": 5
+                      },
+                      "Unavailable": {
+                        "text": "Unavailable",
+                        "color": "#FB7185",
+                        "index": 6
+                      },
+                      "Failed": {
+                        "text": "Failed",
+                        "color": "#FB7185",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom",
+                "value": {
+                  "cellOptions": {
+                    "type": "color-text"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

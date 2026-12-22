@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: E-commerce Analytics PostgreSQL
+    uid: ecommerce-postgres
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: $__env{GRAFANA_DB_USER}
+    secureJsonData:
+      password: $__env{GRAFANA_DB_PASSWORD}
+    jsonData:
+      database: $__env{GRAFANA_DB_DATABASE}
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
