@@ -15,7 +15,7 @@ def get_delivery(session: Session, delivery_id: UUID, *, for_update: bool = Fals
         .where(Delivery.delivery_id == delivery_id)
     )
     if for_update:
-        statement = statement.with_for_update()
+        statement = statement.with_for_update(of=Delivery)
     return session.scalar(statement)
 
 

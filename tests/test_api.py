@@ -33,7 +33,7 @@ def client() -> TestClient:
 
 
 def test_registration_authentication_and_customer_role(client: TestClient) -> None:
-    email = f"api-{uuid4().hex}@example.test"
+    email = f"api-{uuid4().hex}@example.com"
     response = client.post(
         "/auth/register",
         json={
@@ -77,7 +77,7 @@ def test_order_creation_idempotency_stock_and_ownership(client: TestClient) -> N
     assert duplicate.status_code == 200
     assert duplicate.json()["order_id"] == order["order_id"]
 
-    other_email = f"owner-{uuid4().hex}@example.test"
+    other_email = f"owner-{uuid4().hex}@example.com"
     client.post(
         "/auth/register",
         json={"name": "Other Owner", "email": other_email, "password": "StrongPassword!2026"},

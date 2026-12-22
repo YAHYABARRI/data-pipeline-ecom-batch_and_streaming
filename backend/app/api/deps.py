@@ -34,8 +34,9 @@ def get_current_user(
     if user is None:
         raise unauthorized("Authenticated user no longer exists")
 
-    # Authentication performs a read before mutation services run. Clear that
-    # read-only transaction so a service can begin its own atomic transaction.
+    # Detach before rollback so reading the role does not refresh an expired
+    # customer and start another transaction before the mutation service.
+    session.expunge(user)
     session.rollback()
     return user
 

@@ -5,8 +5,8 @@ services:
     image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     command: server /data --console-address ":9001"
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
@@ -19,7 +19,7 @@ services:
     image: docker.io/library/postgres:16.6
     restart: unless-stopped
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
       POSTGRES_USER: ${POSTGRES_USER:-ecommerce_app}
@@ -50,7 +50,7 @@ services:
     image: docker.io/apache/kafka:4.1.2
     restart: unless-stopped
     ports:
-      - "${KAFKA_EXTERNAL_PORT:-9092}:9092"
+      - "127.0.0.1:${KAFKA_EXTERNAL_PORT:-9092}:9092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -85,7 +85,7 @@ services:
     image: quay.io/debezium/connect:3.8.0.Final
     restart: unless-stopped
     ports:
-      - "${KAFKA_CONNECT_PORT:-8083}:8083"
+      - "127.0.0.1:${KAFKA_CONNECT_PORT:-8083}:8083"
     environment:
       BOOTSTRAP_SERVERS: kafka:29092
       GROUP_ID: ecommerce-connect-cluster
@@ -126,7 +126,7 @@ services:
     image: provectuslabs/kafka-ui:v0.7.2
     restart: unless-stopped
     ports:
-      - "${KAFKA_UI_PORT:-8090}:8080"
+      - "127.0.0.1:${KAFKA_UI_PORT:-8090}:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
@@ -154,7 +154,7 @@ services:
     image: ecommerce-delivery-backend:local
     restart: unless-stopped
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
@@ -182,7 +182,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ecommerce-delivery-simulator:local
+    image: ecommerce-delivery-pipeline:local
     restart: "no"
     command: ["uv", "run", "--no-sync", "python", "-m", "simulator.generate_traffic"]
     environment:
@@ -218,7 +218,7 @@ services:
     image: ecommerce-delivery-frontend:local
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
     depends_on:
       backend:
         condition: service_healthy
@@ -284,8 +284,8 @@ services:
     restart: unless-stopped
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
     ports:
-      - "${SPARK_MASTER_PORT:-7077}:7077"
-      - "${SPARK_MASTER_UI_PORT:-8088}:8080"
+      - "127.0.0.1:${SPARK_MASTER_PORT:-7077}:7077"
+      - "127.0.0.1:${SPARK_MASTER_UI_PORT:-8088}:8080"
     environment:
       SPARK_NO_DAEMONIZE: "true"
     healthcheck:
@@ -305,7 +305,7 @@ services:
     restart: unless-stopped
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077", "--webui-port", "8081", "--cores", "2", "--memory", "2G"]
     ports:
-      - "${SPARK_WORKER_UI_PORT:-8081}:8081"
+      - "127.0.0.1:${SPARK_WORKER_UI_PORT:-8081}:8081"
     environment:
       SPARK_NO_DAEMONIZE: "true"
       PYTHONPATH: /opt
@@ -380,7 +380,7 @@ services:
       - spark.jars.ivySettings=/opt/spark/conf/ivysettings.xml
       - /opt/streaming/jobs/lakehouse_pipeline.py
     ports:
-      - "${SPARK_LAKEHOUSE_DRIVER_UI_PORT:-4041}:4041"
+      - "127.0.0.1:${SPARK_LAKEHOUSE_DRIVER_UI_PORT:-4041}:4041"
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       SPARK_DRIVER_HOST: spark-lakehouse
@@ -419,7 +419,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 15
-      start_period: 180s
+      start_period: 600s
     volumes:
       - spark_events:/tmp/spark-events
       - ./streaming:/opt/streaming:ro
@@ -486,6 +486,7 @@ services:
 
   etl:
     build: .
+    image: ecommerce-delivery-pipeline:local
     command: ["uv", "run", "--no-sync", "python", "main.py"]
     environment: &lake_env
       MINIO_ENDPOINT: minio:9000
@@ -508,9 +509,14 @@ services:
     image: delivery-airflow:local
     command: standalone
     ports:
-      - "${AIRFLOW_PORT:-8082}:8080"
+      - "127.0.0.1:${AIRFLOW_PORT:-8082}:8080"
     environment:
       <<: *lake_env
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
+      POSTGRES_USER: ${POSTGRES_USER:-ecommerce_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecommerce_dev_password}
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__PARALLELISM: ${AIRFLOW_PARALLELISM:-4}
       PYTHONPATH: /opt/airflow/project
@@ -572,7 +578,7 @@ services:
     image: grafana/grafana:11.5.2
     restart: unless-stopped
     ports:
-      - "${GRAFANA_PORT:-3001}:3000"
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}

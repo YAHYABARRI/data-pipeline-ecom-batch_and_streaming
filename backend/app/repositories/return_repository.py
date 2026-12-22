@@ -17,7 +17,7 @@ def get_return(
         .where(ReturnRequest.return_id == return_id)
     )
     if for_update:
-        statement = statement.with_for_update()
+        statement = statement.with_for_update(of=ReturnRequest)
     return session.scalar(statement)
 
 

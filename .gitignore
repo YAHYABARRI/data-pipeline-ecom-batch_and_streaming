@@ -12,6 +12,8 @@ datasets/raw/*.csv
 etl/statistiques_journalieres.parquet
 simulator/state.json
 *.joblib
-.env
+# Root .env is public test configuration. Keep personal overrides private.
+**/.env
+!/.env
 .env.*
 !.env.example
